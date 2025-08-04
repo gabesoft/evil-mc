@@ -211,6 +211,19 @@ implementations.")
   (remove-hook 'evil-mc-after-cursors-deleted 'evil-mc-teardown-active-state t)
   (remove-hook 'evil-mc-after-cursors-deleted 'evil-mc-resume-incompatible-modes t))
 
+;; Wrapper functions for modern advice system
+(defun evil-mc-repeat-keystrokes (flag)
+  "Wrapper function for evil-repeat-keystrokes advice."
+  (evil-mc-save-keys-motion flag))
+
+(defun evil-mc-repeat-motion (flag)
+  "Wrapper function for evil-repeat-motion advice."
+  (evil-mc-save-keys-operator flag))
+
+(defun evil-mc-keyboard-quit ()
+  "Wrapper function for keyboard-quit advice."
+  (evil-mc-undo-all-cursors))
+
 (defun evil-mc-initialize-active-state ()
   "Initialize all variables and hooks used while there are active cursors."
   (evil-mc-clear-command)
@@ -220,13 +233,10 @@ implementations.")
   (add-hook 'post-command-hook 'evil-mc-finish-command-save t t)
   (add-hook 'post-command-hook 'evil-mc-execute-for-all t t)
 
-  (defadvice evil-repeat-keystrokes (before evil-mc-repeat-keystrokes (flag) activate)
-    (evil-mc-save-keys-motion flag))
-  (defadvice evil-repeat-motion (before evil-mc-repeat-motion (flag) activate)
-    (evil-mc-save-keys-operator flag))
+  (advice-add 'evil-repeat-keystrokes :before #'evil-mc-repeat-keystrokes)
+  (advice-add 'evil-repeat-motion :before #'evil-mc-repeat-motion)
   (when evil-mc-undo-cursors-on-keyboard-quit
-    (defadvice keyboard-quit (before evil-mc-keyboard-quit activate)
-      (evil-mc-undo-all-cursors))))
+    (advice-add 'keyboard-quit :before #'evil-mc-keyboard-quit)))
 
 (defun evil-mc-teardown-active-state ()
   "Teardown all variables and hooks used while there are active cursors."
@@ -234,10 +244,10 @@ implementations.")
   (remove-hook 'post-command-hook 'evil-mc-finish-command-save t)
   (remove-hook 'post-command-hook 'evil-mc-execute-for-all t)
 
-  (ad-remove-advice 'evil-repeat-keystrokes 'before 'evil-mc-repeat-keystrokes)
-  (ad-remove-advice 'evil-repeat-motion 'before 'evil-mc-repeat-motion)
+  (advice-remove 'evil-repeat-keystrokes #'evil-mc-repeat-keystrokes)
+  (advice-remove 'evil-repeat-motion #'evil-mc-repeat-motion)
   (when evil-mc-undo-cursors-on-keyboard-quit
-    (ad-remove-advice 'keyboard-quit 'before 'evil-mc-keyboard-quit)))
+    (advice-remove 'keyboard-quit #'evil-mc-keyboard-quit)))
 
 (provide 'evil-mc)
 
